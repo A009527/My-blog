@@ -37,11 +37,37 @@ pnpm preview    # 预览构建结果
 
 ## 部署
 
-### 方式一:GitHub Pages(推荐,免费)
+### 方式零:一键部署到自己的服务器(推荐)
+
+项目自带 `deploy.sh`,一条命令完成「构建 → 备份旧版 → rsync 上传 → 校验」。
+
+```bash
+cp deploy.env.example deploy.env   # 首次:填服务器信息
+vim deploy.env                     # 改 DEPLOY_HOST / DEPLOY_PATH 等
+./deploy.sh                        # 一键部署
+./deploy.sh --dry-run              # 先演练,不真正上传
+```
+
+`deploy.env` 关键项:
+
+| 变量 | 说明 | 示例 |
+| --- | --- | --- |
+| `DEPLOY_HOST` | 服务器 IP/域名(必填) | `1.2.3.4` |
+| `DEPLOY_USER` | SSH 用户 | `root` |
+| `DEPLOY_PORT` | SSH 端口 | `22` |
+| `DEPLOY_PATH` | 服务器部署目录 | `/var/www/blog` |
+| `DEPLOY_KEY` | SSH 私钥路径(可选) | `/root/.ssh/id_ed25519` |
+| `SITE_URL` | 站点地址 | `https://blog.example.com` |
+| `BASE_PATH` | 根目录用 `/`,子目录用 `/blog/` | `/` |
+
+> 首次使用需在服务器装好 nginx(或任意静态服务器)并指向 `DEPLOY_PATH`。
+> 参考 `nginx.conf.example`。
+
+### 方式一:GitHub Pages(免费,已有部署)
 
 1. 在 GitHub 新建仓库,把本目录推上去(分支 `main`)
-2. 仓库 → Settings → Pages → Source 选 **GitHub Actions**
-3. 推送后自动构建发布,地址形如 `https://<用户名>.github.io/<仓库名>/`
+2. 仓库 → Settings → Pages → Source 选 **Deploy from a branch**,分支选 `gh-pages`
+3. 构建产物推到 `gh-pages` 分支即发布,地址形如 `https://<用户名>.github.io/<仓库名>/`
 
 > 若部署在子路径,把 `astro.config.mjs` 里的 `site` 改成完整地址,
 > 并加 `base: '/<仓库名>/'`。
@@ -54,6 +80,9 @@ pnpm preview    # 预览构建结果
 ### 方式三:任意静态托管
 
 `pnpm build` 后把 `dist/` 整个目录上传即可。
+
+> 注意:GitHub Pages 会跑 Jekyll 并忽略 `_astro` 等下划线目录,
+> 用分支部署时务必在产物根目录放一个空的 `.nojekyll` 文件(本项目 `public/.nojekyll` 已处理)。
 
 ## 目录结构
 
@@ -72,5 +101,8 @@ tech-blog/
 │   │   └── tags/            # 标签页
 │   └── styles/global.css
 ├── public/robots.txt
+├── deploy.sh                # 一键部署脚本
+├── deploy.env.example       # 部署配置示例
+├── nginx.conf.example       # nginx 配置示例
 └── .github/workflows/deploy.yml
 ```

@@ -5,3 +5,6 @@ dist/
 *.log
 .env
 .env.*
+
+# 本地部署配置(含服务器信息)
+deploy.env

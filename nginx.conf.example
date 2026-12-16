@@ -1,0 +1,41 @@
+# ===== nginx 站点配置示例 =====
+# 放到 /etc/nginx/sites-available/your-domain,然后软链到 sites-enabled。
+# 静态文件目录与 deploy.sh 里的 DEPLOY_PATH 保持一致。
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name blog.example.com;   # 改成你的域名
+
+    root /var/www/blog;             # 与 DEPLOY_PATH 一致
+    index index.html;
+
+    # 静态资源长缓存(Astro 产物带 hash,可放心强缓存)
+    location /_astro/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # HTML 不缓存,保证更新即时可见
+    location / {
+        try_files $uri $uri/ $uri/index.html =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    # 404 页面(可选)
+    error_page 404 /404.html;
+}
+
+# ---- HTTPS(用 certbot 自动签发后会自动追加,或手动配置)----
+# server {
+#     listen 443 ssl http2;
+#     server_name blog.example.com;
+#     ssl_certificate     /etc/letsencrypt/live/blog.example.com/fullchain.pem;
+#     ssl_certificate_key /etc/letsencrypt/live/blog.example.com/privkey.pem;
+#     root /var/www/blog;
+#     index index.html;
+#     location / {
+#         try_files $uri $uri/ $uri/index.html =404;
+#     }
+# }
