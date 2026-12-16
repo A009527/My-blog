@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<Layout title="技术笔记 · 首页">
+  <div class="wrap">
+    <section class="hero">
+      <h1>👋 你好,我是博主</h1>
+      <p>这里记录我在开发和学习中的技术笔记、踩坑记录与工具用法。</p>
+    </section>
+
+    <ul class="post-list">
+      {
+        posts.map((post) => (
+          <li class="post-item">
+            <div class="post-meta">
+              <time>{fmt(post.data.date)}</time>
+            </div>
+            <h2>
+              <a href={`/posts/${post.id}`}>{post.data.title}</a>
+            </h2>
+            <p class="post-excerpt">{post.data.description}</p>
+            <div class="tags">
+              {post.data.tags.map((tag) => <a class="tag" href={`/tags/${tag}`}>{tag}</a>)}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Layout>

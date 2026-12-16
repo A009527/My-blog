@@ -1,0 +1,30 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="关于" active="about">
+  <div class="wrap tag-page">
+    <h1>关于这个博客</h1>
+    <div class="prose">
+      <p>这是一个用 <a href="https://astro.build">Astro</a> 搭建的个人技术笔记博客,纯静态、加载快、对 SEO 友好。</p>
+      <h2>写些什么</h2>
+      <ul>
+        <li>开发过程中踩过的坑和解决方案</li>
+        <li>工具、框架的笔记与用法</li>
+        <li>学习笔记</li>
+      </ul>
+      <h2>怎么用</h2>
+      <p>每篇文章是一个 Markdown 文件,放在 <code>src/content/posts/</code> 目录下,顶部加几行 frontmatter 即可:</p>
+      <pre><code>---
+title: 文章标题
+description: 一句话简介
+date: 2026-12-16
+tags: [工具, 笔记]
+draft: false
+---
+
+正文从这里开始……</code></pre>
+      <p>本地预览:<code>pnpm dev</code>,构建:<code>pnpm build</code>。</p>
+    </div>
+  </div>
+</Layout>

@@ -1,0 +1,30 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<Layout title={post.data.title} description={post.data.description}>
+  <div class="wrap">
+    <article class="post">
+      <a href="/">← 返回首页</a>
+      <h1>{post.data.title}</h1>
+      <div class="post-meta">
+        <time>{fmt(post.data.date)}</time>
+        {post.data.tags.map((tag) => <a class="tag" href={`/tags/${tag}`}>{tag}</a>)}
+      </div>
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+  </div>
+</Layout>

@@ -1,0 +1,33 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft);
+  const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
+  return tags.map((tag) => ({ params: { tag } }));
+}
+
+const { tag } = Astro.props;
+const posts = (await getCollection('posts', ({ data }) => !data.draft && data.tags.includes(tag))).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<Layout title={`标签:${tag}`} active="tags">
+  <div class="wrap tag-page">
+    <h1>标签: #{tag}</h1>
+    <ul class="post-list">
+      {
+        posts.map((post) => (
+          <li class="post-item">
+            <div class="post-meta"><time>{fmt(post.data.date)}</time></div>
+            <h2><a href={`/posts/${post.id}`}>{post.data.title}</a></h2>
+            <p class="post-excerpt">{post.data.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Layout>
