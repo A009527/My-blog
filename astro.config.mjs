@@ -3,7 +3,9 @@ import { defineConfig } from 'astro/config';
 
 // https://astro.build
 export default defineConfig({
-  site: 'https://example.com', // 部署后改成你的域名
+  // GitHub Pages 项目仓库地址
+  site: 'https://a009527.github.io',
+  base: '/My-blog/',
   markdown: {
     shikiConfig: {
       theme: 'github-dark',

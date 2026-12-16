@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
+import { withBase } from '../../utils/path';
 
 const posts = await getCollection('posts', ({ data }) => !data.draft);
 const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
@@ -9,8 +10,8 @@ const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
 <Layout title="标签" active="tags">
   <div class="wrap tag-page">
     <h1>所有标签</h1>
-    <div class="tags">
-      {tags.map((tag) => <a class="tag" href={`/tags/${tag}`}>{tag}</a>)}
+    <div class="tag-cloud">
+      {tags.map((tag) => <a class="tag" href={withBase(`/tags/${tag}`)}># {tag}</a>)}
     </div>
   </div>
 </Layout>

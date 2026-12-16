@@ -1,35 +1,45 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
+import { withBase } from '../utils/path';
 
 const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
 );
 
-const fmt = (d: Date) => d.toISOString().slice(0, 10);
+const fmt = (d: Date) =>
+  d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
 ---
 
-<Layout title="技术笔记 · 首页">
+<Layout title="技术笔记 · 首页" active="home">
   <div class="wrap">
     <section class="hero">
-      <h1>👋 你好,我是博主</h1>
-      <p>这里记录我在开发和学习中的技术笔记、踩坑记录与工具用法。</p>
+      <span class="eyebrow">✳️ Tech Notes</span>
+      <h1>记录我<br />踩过的<span class="grad">每个坑</span></h1>
+      <p>开发、调试、工具与学习笔记。写下来,是为了下次不再重新踩一遍。</p>
     </section>
+
+    <div class="section-head">
+      <h2>最新文章</h2>
+      <span>{posts.length} 篇</span>
+    </div>
 
     <ul class="post-list">
       {
         posts.map((post) => (
-          <li class="post-item">
-            <div class="post-meta">
-              <time>{fmt(post.data.date)}</time>
-            </div>
-            <h2>
-              <a href={`/posts/${post.id}`}>{post.data.title}</a>
-            </h2>
-            <p class="post-excerpt">{post.data.description}</p>
-            <div class="tags">
-              {post.data.tags.map((tag) => <a class="tag" href={`/tags/${tag}`}>{tag}</a>)}
-            </div>
+          <li class="animate">
+            <a class="post-card" href={withBase(`/posts/${post.id}`)}>
+              <div class="date">{fmt(post.data.date)}</div>
+              <h3>{post.data.title}</h3>
+              <p>{post.data.description}</p>
+              {post.data.tags.length > 0 && (
+                <div class="tags">
+                  {post.data.tags.map((tag) => (
+                    <span class="tag">{tag}</span>
+                  ))}
+                </div>
+              )}
+            </a>
           </li>
         ))
       }

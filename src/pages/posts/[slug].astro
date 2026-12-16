@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
+import { withBase } from '../../utils/path';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', ({ data }) => !data.draft);
@@ -10,17 +11,22 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 
-const fmt = (d: Date) => d.toISOString().slice(0, 10);
+const fmt = (d: Date) =>
+  d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
 ---
 
 <Layout title={post.data.title} description={post.data.description}>
   <div class="wrap">
     <article class="post">
-      <a href="/">← 返回首页</a>
+      <a class="back-link" href={withBase('/')}>← 返回首页</a>
       <h1>{post.data.title}</h1>
       <div class="post-meta">
-        <time>{fmt(post.data.date)}</time>
-        {post.data.tags.map((tag) => <a class="tag" href={`/tags/${tag}`}>{tag}</a>)}
+        <span>📅 {fmt(post.data.date)}</span>
+        <span>·</span>
+        <span>⏱️ 约 {Math.max(1, Math.ceil(post.body.length / 500))} 分钟</span>
+        {post.data.tags.map((tag) => (
+          <a class="tag" href={withBase(`/tags/${tag}`)}>{tag}</a>
+        ))}
       </div>
       <div class="prose">
         <Content />
