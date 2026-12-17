@@ -7,15 +7,21 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+const { DatabaseSync } = eval('require')('node:sqlite');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_PATH = path.join(DATA_DIR, 'blog.db');
+const DB_PATH = process.env.DB_PATH || (process.env.LAMBDA_TASK_ROOT ? '/tmp/blog.db' : path.join(DATA_DIR, 'blog.db'));
+try { fs.mkdirSync(path.dirname(DB_PATH), { recursive: true }); } catch (e) {}
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+} catch (e) {
+  // 无服务器环境文件系统只读，忽略
+}
 
 const db = new DatabaseSync(DB_PATH);
-db.exec('PRAGMA journal_mode = WAL;');
+// 无服务器环境不用 WAL，保证数据库是单一文件便于持久化
+db.exec(process.env.LAMBDA_TASK_ROOT ? 'PRAGMA journal_mode = DELETE;' : 'PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 
 /* ------------------------------------------------------------------ *

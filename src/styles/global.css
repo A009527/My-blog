@@ -1,42 +1,47 @@
 /* ===== 设计变量 ===== */
 :root {
-  --bg: #fbfbfd;
+  /* 钢铁侠配色：热红 + 鎏金 */
+  --bg: #fdf8f4;
   --bg-elev: #ffffff;
-  --bg-soft: #f4f5f9;
-  --text: #1a1a2e;
-  --text-soft: #5a5a72;
-  --text-mute: #8a8aa0;
-  --border: #e6e6ef;
-  --border-soft: #f0f0f6;
-  --accent: #6366f1;
-  --accent-2: #8b5cf6;
-  --accent-glow: rgba(99, 102, 241, 0.18);
-  --code-bg: #1e1e2e;
+  --bg-soft: #f8ece4;
+  --text: #2b1114;
+  --text-soft: #6d3a3e;
+  --text-mute: #9c7275;
+  --border: #eed6c9;
+  --border-soft: #f6e4d9;
+  --accent: #c8102e;
+  --accent-2: #d99a1a;
+  --accent-glow: rgba(200, 16, 46, 0.16);
+  --code-bg: #1c0d10;
+  --gold: #d99a1a;
+  --steel: #8a8f98;
   --radius-sm: 10px;
   --radius: 16px;
   --radius-lg: 22px;
-  --shadow-sm: 0 1px 2px rgba(20, 20, 40, 0.04);
-  --shadow: 0 4px 20px rgba(20, 20, 40, 0.06);
-  --shadow-lg: 0 12px 40px rgba(20, 20, 40, 0.1);
+  --shadow-sm: 0 1px 2px rgba(80, 20, 10, 0.05);
+  --shadow: 0 4px 20px rgba(80, 20, 10, 0.08);
+  --shadow-lg: 0 12px 40px rgba(80, 20, 10, 0.13);
   --maxw: 780px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-theme='dark'] {
-  --bg: #0b0b12;
-  --bg-elev: #14141f;
-  --bg-soft: #1a1a28;
-  --text: #ececf4;
-  --text-soft: #a0a0b8;
-  --text-mute: #6e6e88;
-  --border: #26263a;
-  --border-soft: #1c1c2c;
-  --accent: #818cf8;
-  --accent-2: #a78bfa;
-  --accent-glow: rgba(129, 140, 248, 0.22);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --bg: #0e0709;
+  --bg-elev: #1a0e12;
+  --bg-soft: #241317;
+  --text: #f8ece6;
+  --text-soft: #d0aaa4;
+  --text-mute: #9a7370;
+  --border: #3d2126;
+  --border-soft: #2b161a;
+  --accent: #ff3b30;
+  --accent-2: #f0b429;
+  --accent-glow: rgba(255, 59, 48, 0.22);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --gold: #f0b429;
+  --steel: #9aa0a6;
 }
 
 /* ===== 基础 ===== */
@@ -47,7 +52,9 @@ html[data-theme='dark'] {
 }
 
 html {
-  scroll-behavior: smooth;
+  /* 不用 scroll-behavior: smooth，避免电脑端滚动时抖动/频闪 */
+  /* 取消移动端点击时的蓝色高亮 */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -66,10 +73,195 @@ body {
   flex-direction: column;
 }
 
+/* ===== 背景：纯色（钢铁侠深空红） ===== */
+body {
+  background: var(--bg);
+}
+
+/* ===== 四角主题装饰 ===== */
+.corner-deco {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.corner {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  color: var(--accent);
+  opacity: 0.55;
+  transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), color 0.3s;
+}
+
+.corner::before,
+.corner::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+  border-radius: 2px;
+}
+
+/* 用两条线拼成 L 形角标 */
+.corner::before {
+  width: 34px;
+  height: 2px;
+}
+.corner::after {
+  width: 2px;
+  height: 34px;
+}
+
+.c-tl { top: 14px; left: 14px; }
+.c-tl::before { top: 0; left: 0; }
+.c-tl::after { top: 0; left: 0; }
+
+.c-tr { top: 14px; right: 14px; }
+.c-tr::before { top: 0; right: 0; }
+.c-tr::after { top: 0; right: 0; }
+
+.c-bl { bottom: 14px; left: 14px; }
+.c-bl::before { bottom: 0; left: 0; }
+.c-bl::after { bottom: 0; left: 0; }
+
+.c-br { bottom: 14px; right: 14px; }
+.c-br::before { bottom: 0; right: 0; }
+.c-br::after { bottom: 0; right: 0; }
+
+/* 中间的小三角（方舟反应堆意象） */
+.corner i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--accent-2);
+  transform: rotate(45deg);
+  opacity: 0.85;
+}
+.c-tl i { top: 10px; left: 10px; }
+.c-tr i { top: 10px; right: 10px; }
+.c-bl i { bottom: 10px; left: 10px; }
+.c-br i { bottom: 10px; right: 10px; }
+
+.corner:hover {
+  opacity: 1;
+  color: var(--accent-2);
+}
+
+.corner:active {
+  transform: scale(0.9);
+}
+
+.corner.pulse {
+  animation: corner-pulse 0.7s var(--ease);
+}
+
+@keyframes corner-pulse {
+  0% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(1.28) rotate(90deg); opacity: 1; }
+  100% { transform: scale(1) rotate(180deg); }
+}
+
+/* ===== 漂浮小部件 ===== */
+.float-widget {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: float-bob 6s ease-in-out infinite;
+}
+
+@keyframes float-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.fw-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s var(--ease), border-color 0.2s, box-shadow 0.2s;
+  position: relative;
+}
+
+.fw-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+
+.fw-btn:active {
+  transform: scale(0.94);
+}
+
+/* 方舟反应堆：核心发光 */
+.fw-reactor {
+  border-color: var(--accent-2);
+}
+
+.reactor-core {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--accent-2) 45%, var(--accent) 100%);
+  box-shadow: 0 0 10px var(--accent-2), 0 0 22px var(--accent-glow);
+  animation: reactor-glow 2.6s ease-in-out infinite;
+}
+
+@keyframes reactor-glow {
+  0%, 100% { opacity: 0.75; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* 移动端缩小，避免遮挡内容 */
+@media (max-width: 560px) {
+  .corner { width: 44px; height: 44px; }
+  .corner::before { width: 24px; }
+  .corner::after { height: 24px; }
+  .corner i { width: 7px; height: 7px; }
+  .c-tl, .c-tr { top: 8px; }
+  .c-tl, .c-bl { left: 8px; }
+  .c-tr, .c-br { right: 8px; }
+  .c-bl, .c-br { bottom: 8px; }
+  .float-widget { right: 12px; bottom: 16px; }
+  .fw-btn { width: 42px; height: 42px; }
+}
+
 a {
   color: var(--accent);
   text-decoration: none;
-  transition: color 0.2s;
+  transition:
+    color 0.2s,
+    transform 0.15s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 img {
@@ -89,10 +281,11 @@ header.site {
   position: sticky;
   top: 0;
   z-index: 50;
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  /* 不用 backdrop-filter：固定在动态背景上方时，滚动会反复重绘产生频闪。
+     改用不透明度更高的实色，视觉接近但不重绘 */
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   border-bottom: 1px solid var(--border-soft);
+  isolation: isolate;
 }
 
 header.site .wrap {
@@ -538,6 +731,25 @@ footer.site .heart {
   color: var(--accent);
 }
 
+footer.site .uptime {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-glow);
+  white-space: nowrap;
+}
+
+footer.site .footer-link {
+  color: var(--text-soft);
+}
+
+footer.site .footer-link:hover {
+  color: var(--accent);
+}
+
 /* ===== 入场动画 ===== */
 @keyframes rise {
   from {
@@ -569,6 +781,164 @@ footer.site .heart {
   }
 }
 
+/* ===== 桌面端布局 ===== */
+.sidebar {
+  display: none;
+}
+
+.main-col {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --maxw: 1160px;
+  }
+
+  .page-grid {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 52px;
+    align-items: start;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 88px;
+    padding-top: 48px;
+  }
+
+  .side-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .side-card h2 {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-mute);
+    margin-bottom: 12px;
+  }
+
+  .side-about p {
+    color: var(--text-soft);
+    font-size: 0.86rem;
+    line-height: 1.75;
+  }
+
+  .side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .side-nav a {
+    color: var(--text-soft);
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 7px 10px;
+    border-radius: 10px;
+    transition:
+      background 0.2s var(--ease),
+      color 0.2s var(--ease);
+  }
+
+  .side-nav a:hover,
+  .side-nav a.active {
+    color: var(--text);
+    background: var(--bg-soft);
+  }
+
+  .side-contact a {
+    display: block;
+    color: var(--text-soft);
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 7px 10px;
+    border-radius: 10px;
+    transition:
+      background 0.2s var(--ease),
+      color 0.2s var(--ease);
+  }
+
+  .side-contact a:hover {
+    color: var(--accent);
+    background: var(--bg-soft);
+  }
+
+  .side-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .side-tags .tag {
+    font-size: 0.74rem;
+    padding: 3px 10px;
+  }
+
+  .side-posts {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .side-posts a {
+    display: block;
+    color: var(--text-soft);
+    font-size: 0.85rem;
+    line-height: 1.55;
+    transition: color 0.2s;
+  }
+
+  .side-posts a:hover {
+    color: var(--accent);
+  }
+
+  .side-date {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-mute);
+    margin-top: 2px;
+  }
+
+  /* 桌面端顶栏只保留 logo 和主题按钮，导航移到侧边栏 */
+  nav.top a {
+    display: none;
+  }
+
+  .hero {
+    padding: 64px 0 44px;
+  }
+
+  .post-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  article.post {
+    padding: 44px 0 60px;
+    max-width: 860px;
+  }
+
+  .prose {
+    max-width: 760px;
+  }
+
+  .tag-page {
+    padding: 44px 0 60px;
+  }
+}
+
 /* ===== 移动端 ===== */
 @media (max-width: 560px) {
   .hero {
@@ -584,4 +954,78 @@ footer.site .heart {
     padding: 6px 9px;
     font-size: 0.85rem;
   }
+}
+
+/* ===== 点击反馈 ===== */
+.ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.16;
+  pointer-events: none;
+  transform: scale(0);
+  animation: ripple-spread 0.55s ease-out forwards;
+}
+
+@keyframes ripple-spread {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* 按下的视觉反馈（手机点按 / 电脑点击通用） */
+/* 按下反馈只改颜色/阴影，不做缩放：
+   缩放会与 hover 的 translateY 抢同一属性，双击时来回切换就是“频闪” */
+.post-card:active {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.post-card:active h3 {
+  color: var(--accent);
+}
+
+/* 防止电脑端双击选中文字时出现闪动 */
+.post-card,
+.tag,
+nav.top a,
+.theme-btn,
+.logo,
+.back-link {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 移动端：不保留 hover 状态，改用点按反馈 */
+html[data-device='mobile'] .post-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+  border-color: var(--border-soft);
+}
+
+html[data-device='mobile'] .post-card:hover h3 {
+  color: inherit;
+}
+
+html[data-device='mobile'] .tag:hover {
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+html[data-device='mobile'] .tag-cloud .tag:hover {
+  color: var(--text-soft);
+  background: var(--bg-elev);
+  border-color: var(--border);
+}
+
+html[data-device='mobile'] .theme-btn:hover {
+  transform: none;
+  color: var(--text-soft);
+  border-color: var(--border);
 }

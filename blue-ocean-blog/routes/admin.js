@@ -21,8 +21,8 @@ router.post('/login', (req, res) => {
   if (!auth.verifyPassword(password)) {
     return res.status(401).json({ error: '密码错误' });
   }
-  auth.createSession(res);
-  res.json({ ok: true });
+  const token = auth.createSession(res);
+  res.json({ ok: true, token });
 });
 
 router.post('/logout', (req, res) => {

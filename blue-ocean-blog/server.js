@@ -21,10 +21,19 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const UPLOAD_DIR = path.join(PUBLIC_DIR, 'uploads');
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(PUBLIC_DIR, 'uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 app.disable('x-powered-by');
+
+// 允许前台（GitHub Pages）跨域调用 API
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 app.use(cookieParser());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
@@ -75,9 +84,11 @@ app.get('/', (req, res) => {
 // 定时清理过期会话
 setInterval(() => db.sessions.purge(), 1000 * 60 * 60).unref();
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
   console.log(`\n🌊 深蓝手记已启动`);
   console.log(`   前台: http://localhost:${PORT}/`);
   console.log(`   后台: http://localhost:${PORT}/admin`);
   console.log(`   数据: ${db.DB_PATH}\n`);
 });
+
+module.exports = app;

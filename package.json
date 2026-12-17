@@ -9,6 +9,11 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^5.2.0"
+    "@netlify/blobs": "^11.1.13",
+    "@netlify/functions": "^7.0.0",
+    "astro": "^5.2.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.22.3",
+    "serverless-http": "^4.0.0"
   }
 }

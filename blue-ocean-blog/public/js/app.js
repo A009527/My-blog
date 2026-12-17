@@ -29,8 +29,10 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
 
+  const API_BASE = (typeof window !== 'undefined' && window.__API_BASE__) || '';
+
   async function api(url, opts) {
-    const r = await fetch(url, opts);
+    const r = await fetch(API_BASE + url, opts);
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '请求失败');
     return r.json();
   }

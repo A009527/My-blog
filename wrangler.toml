@@ -1,0 +1,12 @@
+name = "knownook-blog"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# KV：文章与素材（部署前由脚本填入 id）
+[[kv_namespaces]]
+binding = "POSTS"
+id = "PLACEHOLDER_POSTS"
+
+[[kv_namespaces]]
+binding = "ASSETS"
+id = "PLACEHOLDER_ASSETS"

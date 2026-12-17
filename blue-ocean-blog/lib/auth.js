@@ -41,14 +41,20 @@ function createSession(res) {
 }
 
 function destroySession(req, res) {
-  const token = req.cookies[COOKIE_NAME];
+  const token = readToken(req);
   if (token) sessions.remove(token);
   res.clearCookie(COOKIE_NAME, { path: '/' });
 }
 
 /** 校验后台接口登录状态 */
+function readToken(req) {
+  const h = req.headers && req.headers.authorization;
+  if (h && h.startsWith('Bearer ')) return h.slice(7).trim();
+  return req.cookies ? req.cookies[COOKIE_NAME] : null;
+}
+
 function requireAuth(req, res, next) {
-  const token = req.cookies[COOKIE_NAME];
+  const token = readToken(req);
   const session = token ? sessions.get(token) : null;
   if (!session) {
     return res.status(401).json({ error: '未登录或会话已过期' });
@@ -59,12 +65,12 @@ function requireAuth(req, res, next) {
 }
 
 function isAuthenticated(req) {
-  const token = req.cookies[COOKIE_NAME];
+  const token = readToken(req);
   return !!(token && sessions.get(token));
 }
 
 function lastLogin(req) {
-  const token = req.cookies[COOKIE_NAME];
+  const token = readToken(req);
   const session = token ? sessions.get(token) : null;
   return session ? session.last_seen : null;
 }

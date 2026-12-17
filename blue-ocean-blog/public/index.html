@@ -104,6 +104,11 @@
     </svg>
   </template>
 
+  <script>
+    window.__API_BASE__ = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.netlify\.app$/.test(location.hostname)
+      ? ''
+      : 'https://knownook-blog-2026.netlify.app';
+  </script>
   <script src="/js/ocean-bg.js"></script>
   <script src="/js/effects.js"></script>
   <script src="/js/app.js"></script>

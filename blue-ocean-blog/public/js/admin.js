@@ -4,6 +4,7 @@
 (function () {
   'use strict';
 
+  const API_BASE = (typeof window !== 'undefined' && window.__API_BASE__) || '';
   const $ = (s, root) => (root || document).querySelector(s);
   const $$ = (s, root) => [...(root || document).querySelectorAll(s)];
 
@@ -44,7 +45,10 @@
       opts.headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
       opts.body = JSON.stringify(opts.body);
     }
-    const r = await fetch(url, opts);
+    opts.headers = { ...(opts.headers || {}) };
+    const __tk = localStorage.getItem('ocean_admin_token');
+    if (__tk) opts.headers.Authorization = 'Bearer ' + __tk;
+    const r = await fetch(API_BASE + url, opts);
     let data = {};
     try { data = await r.json(); } catch {}
     if (!r.ok) {
@@ -126,7 +130,8 @@
     const pwd = $('#pwd').value;
     $('#login-error').textContent = '';
     try {
-      await api('/api/admin/login', { method: 'POST', body: { password: pwd } });
+      const __login = await api('/api/admin/login', { method: 'POST', body: { password: pwd } });
+      if (__login && __login.token) localStorage.setItem('ocean_admin_token', __login.token);
       await bootData();
       showShell();
       switchView('dashboard');
@@ -134,6 +139,7 @@
   }
   async function doLogout() {
     try { await api('/api/admin/logout', { method: 'POST' }); } catch {}
+    localStorage.removeItem('ocean_admin_token');
     showLogin();
   }
 
@@ -806,7 +812,7 @@
       </div>`;
     $('#do-export').addEventListener('click', async () => {
       try {
-        const res = await fetch('/api/admin/backup');
+        const res = await fetch(API_BASE + '/api/admin/backup');
         if (!res.ok) throw new Error('导出失败');
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);

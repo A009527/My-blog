@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { withBase } from '../utils/path';
+import { getCollection } from 'astro:content';
 
 interface Props {
   title: string;
@@ -10,6 +11,23 @@ interface Props {
 
 const { title, description = '技术笔记 · 踩坑 · 工具', active } = Astro.props;
 const year = new Date().getFullYear();
+
+// 桌面端侧边栏数据：最新文章 + 热门标签
+const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const recentPosts = allPosts.slice(0, 5);
+const tagCounts = new Map<string, number>();
+for (const post of allPosts) {
+  for (const tag of post.data.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+const topTags = [...tagCounts.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 8)
+  .map(([tag]) => tag);
+const fmtSideDate = (d: Date) => d.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
 ---
 
 <!doctype html>
@@ -19,13 +37,47 @@ const year = new Date().getFullYear();
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <script is:inline>
+      // 主题：首屏渲染前设置，避免闪烁
       const t = localStorage.getItem('theme') || 'light';
       document.documentElement.dataset.theme = t;
+
+      // 自动识别移动端 / 电脑端（触屏或窄屏视为移动端）
+      (function () {
+        const root = document.documentElement;
+        const detect = () => {
+          const ua = navigator.userAgent || '';
+          const coarse = window.matchMedia('(pointer: coarse)').matches;
+          const touchUa = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|Windows Phone/i.test(ua);
+          const narrow = Math.min(window.innerWidth, window.innerHeight) < 768;
+          const mobile = coarse || touchUa || narrow;
+          root.dataset.device = mobile ? 'mobile' : 'desktop';
+          root.dataset.input = coarse || touchUa ? 'touch' : 'mouse';
+        };
+        detect();
+        window.addEventListener('resize', detect, { passive: true });
+        window.addEventListener('orientationchange', detect, { passive: true });
+      })();
     </script>
   </head>
   <body>
+    <!-- 四角主题装饰：随主题变色，可点击互动 -->
+    <div class="corner-deco" aria-hidden="true">
+      <button class="corner c-tl" type="button" data-corner="tl" aria-label="装饰"><i></i></button>
+      <button class="corner c-tr" type="button" data-corner="tr" aria-label="装饰"><i></i></button>
+      <button class="corner c-bl" type="button" data-corner="bl" aria-label="装饰"><i></i></button>
+      <button class="corner c-br" type="button" data-corner="br" aria-label="装饰"><i></i></button>
+    </div>
+
+    <!-- 漂浮小部件 -->
+    <div class="float-widget" id="float-widget">
+      <button type="button" class="fw-btn fw-top" id="fw-top" aria-label="回到顶部">↑</button>
+      <button type="button" class="fw-btn fw-reactor" id="fw-reactor" aria-label="切换主题">
+        <span class="reactor-core"></span>
+      </button>
+    </div>
+
     <header class="site">
       <div class="wrap">
         <a href={withBase('/')} class="logo"><span class="dot"></span>技术笔记</a>
@@ -38,12 +90,76 @@ const year = new Date().getFullYear();
       </div>
     </header>
 
-    <slot />
+    <div class="wrap page-grid">
+      <aside class="sidebar" aria-label="侧边栏">
+        <section class="side-card side-about">
+          <h2>关于本站</h2>
+          <p>开发、调试、工具与学习笔记。写下来，是为了下次不再重新踩一遍。</p>
+        </section>
+
+        <section class="side-card">
+          <h2>导航</h2>
+          <nav class="side-nav">
+            <a href={withBase('/')} class={active === 'home' ? 'active' : ''}>首页</a>
+            <a href={withBase('/tags/')} class={active === 'tags' ? 'active' : ''}>标签</a>
+            <a href={withBase('/about/')} class={active === 'about' ? 'active' : ''}>关于</a>
+          </nav>
+        </section>
+
+        {
+          topTags.length > 0 && (
+            <section class="side-card">
+              <h2>热门标签</h2>
+              <div class="side-tags">
+                {topTags.map((tag) => (
+                  <a class="tag" href={withBase(`/tags/${tag}`)}># {tag}</a>
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        {
+          recentPosts.length > 0 && (
+            <section class="side-card">
+              <h2>最新文章</h2>
+              <ul class="side-posts">
+                {recentPosts.map((post) => (
+                  <li>
+                    <a href={withBase(`/posts/${post.id}`)}>
+                      {post.data.title}
+                      <span class="side-date">{fmtSideDate(post.data.date)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        <section class="side-card">
+          <h2>联系方式</h2>
+          <div class="side-contact">
+            <a href="https://github.com/A009527" target="_blank" rel="noopener noreferrer">
+              GitHub · A009527
+            </a>
+          </div>
+        </section>
+      </aside>
+
+      <main class="main-col">
+        <slot />
+      </main>
+    </div>
 
     <footer class="site">
       <div class="wrap">
         <span>© {year} 技术笔记</span>
-        <span>用 <span class="heart">♥</span> 和 Astro 搭建</span>
+        <span class="uptime" id="uptime" title="站点上线时间">本站已运行 —</span>
+        <span>
+          用 <span class="heart">♥</span> 和 Astro 搭建 ·
+          <a class="footer-link" href="https://github.com/A009527" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </span>
       </div>
     </footer>
 
@@ -57,6 +173,71 @@ const year = new Date().getFullYear();
         document.documentElement.dataset.theme = next;
         localStorage.setItem('theme', next);
         setIcon();
+      });
+
+      // 点击 / 触摸涟漪反馈（移动端与电脑端通用）
+      document.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const host = e.target instanceof Element ? e.target.closest('a, button') : null;
+        if (!host || host.hasAttribute('data-no-ripple')) return;
+        // 双击时不再叠加新涟漪，避免连续重绘造成频闪
+        if (host.querySelector(':scope > .ripple')) return;
+        const rect = host.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height, 32) * 2;
+        const ripple = document.createElement('span');
+        ripple.className = 'ripple';
+        ripple.style.width = ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+        host.classList.add('ripple-host');
+        host.appendChild(ripple);
+        ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+      });
+
+      // 页脚：站点运行时间
+      (function () {
+        const el = document.getElementById('uptime');
+        if (!el) return;
+        const START = new Date('2026-12-16T00:00:00+08:00').getTime();
+        const pad = (n) => String(n).padStart(2, '0');
+        const tick = () => {
+          const ms = Math.max(0, Date.now() - START);
+          const d = Math.floor(ms / 86400000);
+          const h = Math.floor(ms / 3600000) % 24;
+          const m = Math.floor(ms / 60000) % 60;
+          const s = Math.floor(ms / 1000) % 60;
+          el.textContent = `本站已运行 ${d} 天 ${pad(h)}:${pad(m)}:${pad(s)}`;
+        };
+        tick();
+        setInterval(tick, 1000);
+      })();
+
+      // 四角装饰互动
+      document.querySelectorAll('.corner').forEach((c) => {
+        c.addEventListener('click', () => {
+          c.classList.remove('pulse');
+          void c.offsetWidth;
+          c.classList.add('pulse');
+          c.addEventListener('animationend', () => c.classList.remove('pulse'), { once: true });
+        });
+      });
+
+      // 漂浮部件：回到顶部
+      const fwTop = document.getElementById('fw-top');
+      fwTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      window.addEventListener(
+        'scroll',
+        () => {
+          const show = window.scrollY > 260;
+          fwTop?.style.setProperty('opacity', show ? '1' : '0.35');
+          fwTop?.style.setProperty('pointer-events', show ? 'auto' : 'none');
+        },
+        { passive: true }
+      );
+
+      // 漂浮部件：方舟反应堆切换主题
+      document.getElementById('fw-reactor')?.addEventListener('click', () => {
+        document.getElementById('theme-toggle')?.click();
       });
     </script>
   </body>

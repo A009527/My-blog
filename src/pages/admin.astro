@@ -1,0 +1,963 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="管理后台 · 发布文章" description="文章快速发布与管理后台">
+  <div class="admin-page">
+    <header class="admin-head">
+      <h1>🛠️ 文章后台</h1>
+      <p>写内容 → 插入图片/表情/GIF → 发布或导出 Markdown</p>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="write" role="tab">✍️ 写文章</button>
+      <button type="button" class="tab" data-tab="manage" role="tab">📚 文章管理</button>
+    </div>
+
+    <!-- ========== 写文章 ========== -->
+    <div id="panel-write" class="admin-grid">
+      <section class="admin-card">
+        <h2 id="editor-title">新建文章</h2>
+
+        <div class="field">
+          <label for="title">标题 <span class="req">*</span></label>
+          <input id="title" type="text" placeholder="例如：Nginx 反向代理踩坑记录" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="date">日期</label>
+            <input id="date" type="date" />
+          </div>
+          <div class="field">
+            <label for="tags">标签（逗号分隔）</label>
+            <input id="tags" type="text" placeholder="Git, 工具" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="desc">一句话简介</label>
+          <input id="desc" type="text" placeholder="文章摘要，显示在列表卡片上" />
+        </div>
+
+        <div class="field">
+          <label for="content">正文（支持 Markdown）</label>
+          <div class="toolbar">
+            <button type="button" data-insert="**粗体**" title="粗体">B</button>
+            <button type="button" data-insert="`代码`" title="行内代码">&lt;/&gt;</button>
+            <button type="button" data-insert="&#10;```bash&#10;&#10;```&#10;" title="代码块">代码块</button>
+            <button type="button" data-insert="## 小标题" title="标题">H2</button>
+            <button type="button" data-insert="- 列表项" title="列表">列表</button>
+            <button type="button" id="pick-emoji" title="表情">😀 表情</button>
+            <button type="button" id="pick-image" title="上传图片">🖼️ 图片</button>
+            <button type="button" id="pick-gif" title="上传 GIF">✨ GIF</button>
+          </div>
+          <textarea id="content" rows="16" placeholder="在这里写正文……"></textarea>
+          <div class="hint">支持 Markdown 语法。图片会插入到光标位置。</div>
+        </div>
+
+        <div class="field">
+          <label>预览</label>
+          <div id="preview" class="preview">（暂无内容）</div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="publish">发布</button>
+          <button type="button" class="btn" id="copy-md">复制 Markdown</button>
+          <button type="button" class="btn" id="download-md">下载 .md</button>
+          <button type="button" class="btn ghost" id="new-post">新建</button>
+        </div>
+        <div id="status" class="status" role="status"></div>
+      </section>
+
+      <section class="admin-card">
+        <h2>素材</h2>
+        <div class="hint">正文里插入过的图片 / GIF，可直接打开。</div>
+        <div id="asset-list" class="asset-list">（暂无）</div>
+
+        <h2 style="margin-top: 26px">小贴士</h2>
+        <ul class="tips">
+          <li>「发布」保存到云端，可在「文章管理」里查看、编辑、删除。</li>
+          <li>要真正上线到博客首页：下载 .md 放入 <code>src/content/posts/</code> 后重新构建。</li>
+          <li>草稿自动保存在本机，换设备不会同步。</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ========== 文章管理 ========== -->
+    <div id="panel-manage" class="manage hidden">
+      <div class="stats" id="stats"></div>
+
+      <div class="manage-bar">
+        <input id="search" type="search" placeholder="搜索标题、标签、正文…" />
+        <select id="sort">
+          <option value="new">最新在前</option>
+          <option value="old">最早在前</option>
+          <option value="title">按标题</option>
+        </select>
+        <button type="button" class="btn" id="refresh">刷新</button>
+      </div>
+
+      <div id="post-list" class="post-list-admin">加载中…</div>
+    </div>
+  </div>
+
+  <!-- 表情选择面板 -->
+  <div id="emoji-panel" class="picker hidden">
+    <div class="picker-head">
+      <span>选择表情</span>
+      <button type="button" id="emoji-close">✕</button>
+    </div>
+    <div id="emoji-grid" class="emoji-grid"></div>
+  </div>
+
+  <input type="file" id="file-input" accept="image/*" hidden />
+
+  <script is:inline>
+    const $ = (id) => document.getElementById(id);
+    const elTitle = $('title');
+    const elDate = $('date');
+    const elTags = $('tags');
+    const elDesc = $('desc');
+    const elContent = $('content');
+    const elPreview = $('preview');
+    const elStatus = $('status');
+
+    // 同一份代码同时兼容 Netlify 与 Cloudflare Pages：
+    // 先探测 /api，不通则回退到 Netlify Functions
+    const NETLIFY_API = 'https://knownook-blog-2026.netlify.app/.netlify/functions';
+    let API = '/api';
+    const resolveApi = async () => {
+      const candidates = ['/api', NETLIFY_API, '/.netlify/functions'];
+      for (const base of candidates) {
+        try {
+          const r = await fetch(base + '/posts', { headers: { Accept: 'application/json' } });
+          const ct = r.headers.get('content-type') || '';
+          if (!r.ok || !ct.includes('application/json')) continue;
+          const data = await r.json();
+          if (data && Array.isArray(data.posts)) {
+            API = base;
+            return;
+          }
+        } catch (e) {}
+      }
+      API = '';
+    };
+    const DRAFT_KEY = 'admin-draft-v1';
+    let editingId = null;
+    let allPosts = [];
+    elDate.value = new Date().toISOString().slice(0, 10);
+
+    const esc = (s) =>
+      String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    /* ---------- 草稿 ---------- */
+    const saveDraft = () => {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          id: editingId,
+          title: elTitle.value,
+          date: elDate.value,
+          tags: elTags.value,
+          desc: elDesc.value,
+          content: elContent.value,
+        })
+      );
+    };
+    const loadDraft = () => {
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+        if (!d) return;
+        editingId = d.id || null;
+        elTitle.value = d.title || '';
+        elDate.value = d.date || elDate.value;
+        elTags.value = d.tags || '';
+        elDesc.value = d.desc || '';
+        elContent.value = d.content || '';
+        if (editingId) setEditorTitle(`编辑：${d.title || ''}`);
+      } catch (e) {}
+    };
+    const setEditorTitle = (t) => {
+      $('editor-title').textContent = t;
+    };
+
+    ['input', 'change'].forEach((ev) => {
+      [elTitle, elDate, elTags, elDesc, elContent].forEach((el) =>
+        el.addEventListener(ev, () => {
+          saveDraft();
+          renderPreview();
+        })
+      );
+    });
+
+    /* ---------- 预览 ---------- */
+    const renderPreview = () => {
+      const src = elContent.value.trim();
+      if (!src) {
+        elPreview.innerHTML = '<span class="muted">（暂无内容）</span>';
+        return;
+      }
+      let html = esc(src);
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
+        return `<pre class="md-pre"><code>${code}</code></pre>`;
+      });
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      html = html.replace(/^### (.*)$/gm, '<h3>$1</h3>');
+      html = html.replace(/^## (.*)$/gm, '<h2>$1</h2>');
+      html = html.replace(/^# (.*)$/gm, '<h1>$1</h1>');
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2" />');
+      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      html = html.replace(/^- (.*)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, '<ul>$1</ul>');
+      html = html.replace(/\n{2,}/g, '</p><p>');
+      elPreview.innerHTML = '<p>' + html + '</p>';
+    };
+
+    /* ---------- 工具栏 ---------- */
+    const insertAtCursor = (text) => {
+      const el = elContent;
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? el.value.length;
+      el.value = el.value.slice(0, start) + text + el.value.slice(end);
+      el.selectionStart = el.selectionEnd = start + text.length;
+      el.focus();
+      saveDraft();
+      renderPreview();
+    };
+
+    document.querySelectorAll('[data-insert]').forEach((btn) => {
+      btn.addEventListener('click', () => insertAtCursor(btn.dataset.insert));
+    });
+
+    /* ---------- 表情 ---------- */
+    const EMOJIS = [
+      '😀','😄','😁','😂','🤣','😊','😍','🥰','😎','🤔','😅','😭','😤','🥳','🤯',
+      '👍','👎','👏','🙏','💪','👀','🔥','✨','💡','⚡','🚀','🎉','❤️','💜','✅',
+      '❌','⚠️','📝','📌','📎','🔗','💻','🖥️','⌨️','🐛','🔧','⚙️','📦','🗂️','📊',
+      '🌟','⭐','🎯','🧩','🍀','🌈','☕','🍵','🌙','☀️','🌊','🎨','🎵','🏷️','🔍'
+    ];
+    const emojiGrid = $('emoji-grid');
+    EMOJIS.forEach((e) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = e;
+      b.addEventListener('click', () => {
+        insertAtCursor(e);
+        hideEmoji();
+      });
+      emojiGrid.appendChild(b);
+    });
+    const showEmoji = () => $('emoji-panel').classList.remove('hidden');
+    const hideEmoji = () => $('emoji-panel').classList.add('hidden');
+    $('pick-emoji').addEventListener('click', showEmoji);
+    $('emoji-close').addEventListener('click', hideEmoji);
+
+    /* ---------- 上传 ---------- */
+    const fileInput = $('file-input');
+    let uploadKind = 'image';
+
+    $('pick-image').addEventListener('click', () => {
+      uploadKind = 'image';
+      fileInput.accept = 'image/*';
+      fileInput.click();
+    });
+    $('pick-gif').addEventListener('click', () => {
+      uploadKind = 'gif';
+      fileInput.accept = 'image/gif';
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      if (!API) {
+        setStatus('当前环境不支持上传，请用「下载 .md」方式发布', 'err');
+        return;
+      }
+      try {
+        setStatus('上传中…');
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch(`${API}/upload-image`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || '上传失败');
+        const alt = file.name.replace(/\.[^.]+$/, '');
+        insertAtCursor(`\n![${alt}](${data.url})\n`);
+        setStatus(`已插入 ${uploadKind === 'gif' ? 'GIF' : '图片'}：${file.name}`, 'ok');
+        renderAssets();
+      } catch (err) {
+        setStatus('上传失败：' + err.message, 'err');
+      } finally {
+        fileInput.value = '';
+      }
+    });
+
+    /* ---------- 状态 ---------- */
+    const setStatus = (msg, kind) => {
+      elStatus.textContent = msg;
+      elStatus.className = 'status' + (kind ? ' ' + kind : '');
+    };
+
+    /* ---------- 发布 / 更新 ---------- */
+    $('publish').addEventListener('click', async () => {
+      const title = elTitle.value.trim();
+      const content = elContent.value.trim();
+      if (!title || !content) {
+        setStatus('标题和正文不能为空', 'err');
+        return;
+      }
+      if (!API) {
+        setStatus('当前托管没有云端接口，请用「下载 .md」把文章提交到仓库', 'err');
+        return;
+      }
+      try {
+        setStatus(editingId ? '更新中…' : '发布中…');
+        const res = await fetch(`${API}/save-post`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editingId || undefined,
+            title,
+            content,
+            date: elDate.value,
+            tags: elTags.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean),
+            description: elDesc.value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || '发布失败');
+        editingId = data.id;
+        setEditorTitle(`编辑：${title}`);
+        saveDraft();
+        setStatus(data.updated ? '已更新云端文章' : '发布成功！可在「文章管理」查看', 'ok');
+        await loadPosts();
+      } catch (err) {
+        setStatus('发布失败：' + err.message, 'err');
+      }
+    });
+
+    $('new-post').addEventListener('click', () => {
+      editingId = null;
+      elTitle.value = '';
+      elTags.value = '';
+      elDesc.value = '';
+      elContent.value = '';
+      elDate.value = new Date().toISOString().slice(0, 10);
+      localStorage.removeItem(DRAFT_KEY);
+      setEditorTitle('新建文章');
+      renderPreview();
+      setStatus('已新建空白文章', 'ok');
+    });
+
+    /* ---------- Markdown 导出 ---------- */
+    const buildMarkdown = (p) => {
+      const title = p ? p.title : elTitle.value.trim() || '无标题';
+      const desc = p ? p.description || '' : elDesc.value.trim();
+      const date = p ? p.date : elDate.value;
+      const tags = p ? p.tags || [] : elTags.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+      const content = p ? p.content : elContent.value;
+      return [
+        '---',
+        `title: ${title}`,
+        `description: ${desc}`,
+        `date: ${date}`,
+        `tags: [${tags.join(', ')}]`,
+        'draft: false',
+        '---',
+        '',
+        content,
+      ].join('\n');
+    };
+
+    const downloadMd = (name, text) => {
+      const safe = String(name || 'post').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 40) || 'post';
+      const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${safe}.md`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    $('copy-md').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildMarkdown());
+        setStatus('Markdown 已复制到剪贴板', 'ok');
+      } catch (e) {
+        setStatus('复制失败，请手动选择', 'err');
+      }
+    });
+
+    $('download-md').addEventListener('click', () => {
+      downloadMd(elTitle.value.trim(), buildMarkdown());
+      setStatus('已下载 Markdown 文件', 'ok');
+    });
+
+    /* ---------- 素材 ---------- */
+    const renderAssets = () => {
+      const box = $('asset-list');
+      const urls = [...elContent.value.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((m) => m[1]);
+      if (!urls.length) {
+        box.innerHTML = '（暂无）';
+        return;
+      }
+      box.innerHTML = urls
+        .slice(-12)
+        .map((u) => `<a class="asset" href="${esc(u)}" target="_blank" rel="noopener">${esc(u.split('/').pop())}</a>`)
+        .join('');
+    };
+
+    /* ---------- 标签页切换 ---------- */
+    const tabs = document.querySelectorAll('.tab');
+    const panelWrite = $('panel-write');
+    const panelManage = $('panel-manage');
+    tabs.forEach((t) =>
+      t.addEventListener('click', () => {
+        tabs.forEach((x) => x.classList.toggle('active', x === t));
+        const isWrite = t.dataset.tab === 'write';
+        panelWrite.classList.toggle('hidden', !isWrite);
+        panelManage.classList.toggle('hidden', isWrite);
+        if (!isWrite) loadPosts();
+      })
+    );
+
+    /* ---------- 文章管理 ---------- */
+    const loadPosts = async () => {
+      const box = $('post-list');
+      if (!API) {
+        box.innerHTML =
+          '<span class="muted">当前环境没有可用的云端接口。' +
+          '可以在写好文章后用「下载 .md」提交到仓库发布。</span>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API}/posts`);
+        const data = await res.json();
+        allPosts = data.posts || [];
+        renderStats();
+        renderList();
+      } catch (e) {
+        box.innerHTML =
+          '<span class="muted">当前托管不支持云端发布。请用「下载 .md」把文章提交到仓库，' +
+          '推送后会自动构建上线。</span>';
+      }
+    };
+
+    const renderStats = () => {
+      const total = allPosts.length;
+      const monthKey = new Date().toISOString().slice(0, 7);
+      const thisMonth = allPosts.filter((p) => (p.date || '').startsWith(monthKey)).length;
+      const tags = new Set(allPosts.flatMap((p) => p.tags || []));
+      const chars = allPosts.reduce((n, p) => n + (p.content || '').length, 0);
+      $('stats').innerHTML = `
+        <div class="stat"><b>${total}</b><span>文章总数</span></div>
+        <div class="stat"><b>${thisMonth}</b><span>本月新增</span></div>
+        <div class="stat"><b>${tags.size}</b><span>标签数</span></div>
+        <div class="stat"><b>${chars.toLocaleString()}</b><span>总字数</span></div>`;
+    };
+
+    const renderList = () => {
+      const box = $('post-list');
+      const q = ($('search').value || '').trim().toLowerCase();
+      const sort = $('sort').value;
+
+      let posts = allPosts.filter((p) => {
+        if (!q) return true;
+        return (
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.content || '').toLowerCase().includes(q) ||
+          (p.tags || []).join(',').toLowerCase().includes(q)
+        );
+      });
+
+      posts.sort((a, b) => {
+        if (sort === 'title') return (a.title || '').localeCompare(b.title || '', 'zh');
+        const da = new Date(a.date || 0).getTime();
+        const db = new Date(b.date || 0).getTime();
+        return sort === 'old' ? da - db : db - da;
+      });
+
+      if (!posts.length) {
+        box.innerHTML = `<span class="muted">${allPosts.length ? '没有匹配的文章' : '（还没有云端文章）'}</span>`;
+        return;
+      }
+
+      box.innerHTML = posts
+        .map(
+          (p) => `
+          <div class="post-item">
+            <div class="pi-main">
+              <div class="pi-title">${esc(p.title)}</div>
+              <div class="pi-meta">
+                ${esc(p.date || '')}
+                ${(p.tags || []).length ? ' · ' + (p.tags || []).map((t) => '#' + esc(t)).join(' ') : ''}
+                · ${(p.content || '').length} 字
+              </div>
+              ${p.description ? `<div class="pi-desc">${esc(p.description)}</div>` : ''}
+            </div>
+            <div class="pi-actions">
+              <button type="button" data-edit="${esc(p.id)}">编辑</button>
+              <button type="button" data-md="${esc(p.id)}">下载</button>
+              <button type="button" class="danger" data-del="${esc(p.id)}">删除</button>
+            </div>
+          </div>`
+        )
+        .join('');
+
+      box.querySelectorAll('[data-edit]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const p = allPosts.find((x) => x.id === b.dataset.edit);
+          if (!p) return;
+          editingId = p.id;
+          elTitle.value = p.title || '';
+          elDate.value = p.date || elDate.value;
+          elTags.value = (p.tags || []).join(', ');
+          elDesc.value = p.description || '';
+          elContent.value = p.content || '';
+          saveDraft();
+          renderPreview();
+          renderAssets();
+          setEditorTitle(`编辑：${p.title}`);
+          tabs[0].click();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          setStatus('已载入到编辑器，修改后点「发布」即可更新', 'ok');
+        })
+      );
+
+      box.querySelectorAll('[data-md]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const p = allPosts.find((x) => x.id === b.dataset.md);
+          if (!p) return;
+          downloadMd(p.id, buildMarkdown(p));
+        })
+      );
+
+      box.querySelectorAll('[data-del]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const p = allPosts.find((x) => x.id === b.dataset.del);
+          if (!confirm(`确定删除《${p ? p.title : ''}》？`)) return;
+          await fetch(`${API}/posts?id=` + encodeURIComponent(b.dataset.del), {
+            method: 'DELETE',
+          });
+          if (editingId === b.dataset.del) {
+            editingId = null;
+            setEditorTitle('新建文章');
+          }
+          await loadPosts();
+        })
+      );
+    };
+
+    $('search').addEventListener('input', renderList);
+    $('sort').addEventListener('change', renderList);
+    $('refresh').addEventListener('click', loadPosts);
+
+    loadDraft();
+    renderPreview();
+    renderAssets();
+    (async () => {
+      await resolveApi();
+      loadPosts();
+    })();
+  </script>
+
+  <style>
+    .admin-page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 22px 80px;
+      width: 100%;
+    }
+    .admin-head h1 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .admin-head p {
+      color: var(--text-soft);
+      font-size: 0.92rem;
+      margin-top: 6px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 22px 0 18px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .tab {
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-mute);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .tab:hover {
+      color: var(--text);
+    }
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .hidden {
+      display: none !important;
+    }
+    .admin-grid {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 900px) {
+      .admin-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+    }
+    .admin-card {
+      background: color-mix(in srgb, var(--bg-elev) 93%, transparent);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .admin-card h2 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-mute);
+      margin-bottom: 14px;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field-row {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1fr 1fr;
+    }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+    .req {
+      color: #ef4444;
+    }
+    .field input,
+    .field textarea,
+    .manage-bar input,
+    .manage-bar select {
+      width: 100%;
+      padding: 10px 13px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus,
+    .field textarea:focus,
+    .manage-bar input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .field textarea {
+      resize: vertical;
+      line-height: 1.7;
+      font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+      font-size: 0.88rem;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .toolbar button {
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .toolbar button:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--text-mute);
+      margin-top: 6px;
+    }
+    .preview {
+      min-height: 80px;
+      max-height: 340px;
+      overflow: auto;
+      padding: 14px;
+      font-size: 0.9rem;
+      line-height: 1.8;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+    .preview img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin: 8px 0;
+    }
+    .preview .md-pre {
+      background: var(--code-bg);
+      color: #e0e0f0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+    }
+    .preview code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      color: var(--accent);
+    }
+    .muted {
+      color: var(--text-mute);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .btn {
+      padding: 9px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-soft);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .btn.primary {
+      color: #fff;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+    .btn.ghost {
+      background: transparent;
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      min-height: 20px;
+      color: var(--text-soft);
+    }
+    .status.ok {
+      color: #10b981;
+    }
+    .status.err {
+      color: #ef4444;
+    }
+    .tips {
+      padding-left: 18px;
+      color: var(--text-soft);
+      font-size: 0.85rem;
+      line-height: 1.9;
+    }
+    .tips code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      color: var(--accent);
+    }
+    /* 管理面板 */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: color-mix(in srgb, var(--bg-elev) 93%, transparent);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      text-align: left;
+    }
+    .stat b {
+      display: block;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stat span {
+      font-size: 0.76rem;
+      color: var(--text-mute);
+    }
+    .manage-bar {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 700px) {
+      .manage-bar {
+        grid-template-columns: 1fr 160px auto;
+      }
+    }
+    .post-list-admin {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .post-item {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr;
+      padding: 16px 18px;
+      background: color-mix(in srgb, var(--bg-elev) 93%, transparent);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.2s;
+    }
+    .post-item:hover {
+      border-color: var(--accent);
+    }
+    @media (min-width: 700px) {
+      .post-item {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+      }
+    }
+    .pi-title {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .pi-meta {
+      font-size: 0.76rem;
+      color: var(--text-mute);
+      margin-top: 3px;
+    }
+    .pi-desc {
+      font-size: 0.84rem;
+      color: var(--text-soft);
+      margin-top: 5px;
+    }
+    .pi-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .pi-actions button {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-family: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .pi-actions button:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .pi-actions button.danger {
+      color: #ef4444;
+    }
+    .asset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.8rem;
+    }
+    .asset {
+      color: var(--accent);
+      word-break: break-all;
+    }
+    .picker {
+      position: fixed;
+      z-index: 200;
+      width: 320px;
+      max-width: calc(100vw - 32px);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+    }
+    .picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .picker-head button {
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      cursor: pointer;
+      color: var(--text-soft);
+    }
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      padding: 10px;
+      max-height: 260px;
+      overflow: auto;
+    }
+    .emoji-grid button {
+      font-size: 1.35rem;
+      padding: 6px 0;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .emoji-grid button:hover {
+      background: var(--bg-soft);
+    }
+  </style>
+</Layout>

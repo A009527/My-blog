@@ -8,7 +8,7 @@ const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
 ---
 
 <Layout title="标签" active="tags">
-  <div class="wrap tag-page">
+  <div class="tag-page">
     <h1>所有标签</h1>
     <div class="tag-cloud">
       {tags.map((tag) => <a class="tag" href={withBase(`/tags/${tag}`)}># {tag}</a>)}
