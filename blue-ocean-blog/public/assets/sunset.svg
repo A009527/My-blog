@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123a63"/>
+      <stop offset="0.45" stop-color="#2b6b8f"/>
+      <stop offset="0.72" stop-color="#e08a6a"/>
+      <stop offset="0.85" stop-color="#f4b183"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e39a77"/>
+      <stop offset="0.3" stop-color="#7a5a72"/>
+      <stop offset="1" stop-color="#0a2748"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%">
+      <stop offset="0" stop-color="#fff2c9"/>
+      <stop offset="0.6" stop-color="#ffcf8a"/>
+      <stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#sky)"/>
+  <circle cx="600" cy="430" r="150" fill="url(#sun)"/>
+  <circle cx="600" cy="440" r="52" fill="#fff0c2"/>
+  <rect y="470" width="1200" height="205" fill="url(#sea)"/>
+  <g opacity="0.5" stroke="#ffd9a8" stroke-width="3" fill="none">
+    <path d="M540 500h120M520 525h160M560 550h80M500 578h200M540 610h120"/>
+  </g>
+  <path d="M0 470q300-14 600 0t600 0" stroke="#ffe0b0" stroke-width="2" fill="none" opacity="0.7"/>
+</svg>

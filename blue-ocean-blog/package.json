@@ -1,0 +1,25 @@
+{
+  "name": "blue-ocean-blog",
+  "version": "1.0.0",
+  "description": "深蓝手记 - 蓝色海洋主题个人博客系统（全栈版）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "init-db": "node scripts/seed.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cookie-parser": "^1.4.7"
+  },
+  "keywords": [
+    "blog",
+    "ocean",
+    "express",
+    "sqlite"
+  ],
+  "license": "MIT"
+}
