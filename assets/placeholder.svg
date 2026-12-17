@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f3a63"/>
+      <stop offset="1" stop-color="#061a33"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#g)"/>
+  <g fill="none" stroke="#5ee0d0" opacity="0.35">
+    <circle cx="600" cy="337" r="120" stroke-width="2"/>
+    <circle cx="600" cy="337" r="90" stroke-width="1"/>
+    <path d="M480 360q40-24 80 0t80 0 80 0" stroke-width="3"/>
+    <path d="M480 400q40-24 80 0t80 0 80 0" stroke-width="2"/>
+  </g>
+  <text x="600" y="600" fill="#87a9c4" font-family="sans-serif" font-size="28" text-anchor="middle" opacity="0.7">海洋随想</text>
+</svg>

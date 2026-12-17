@@ -1,0 +1,154 @@
+/* ============================================================
+   深蓝手记 · 全局设计令牌（前台后台共用）
+   两套蓝色主题：深海蓝(deep，默认) / 浅海蓝(light)
+   所有颜色成对定义，保证文字与背景对比度达 WCAG AA。
+   ============================================================ */
+
+:root {
+  /* 字号与间距 */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --shadow: 0 10px 40px rgba(0, 20, 50, .28);
+  --shadow-sm: 0 4px 18px rgba(0, 20, 50, .18);
+  --transition: 200ms cubic-bezier(.4, 0, .2, 1);
+  --maxw: 1120px;
+
+  /* 语义色（两套主题共用语义，具体值由主题覆盖） */
+  --status-ok: #3ddc97;
+  --status-warn: #ffcf5c;
+  --status-danger: #ff6b81;
+}
+
+/* ---------- 深海蓝（默认） ---------- */
+:root,
+[data-theme='deep'] {
+  color-scheme: dark;
+  --ocean-950: #041224;
+  --ocean-900: #061a33;
+  --ocean-800: #0a2748;
+  --ocean-700: #0f3a63;
+  --ocean-600: #14507f;
+  --ocean-accent: #3fb6d9;
+  --ocean-accent-2: #5ee0d0;
+  --foam: #bfe9ff;
+
+  --background: #041224;
+  --background-2: #061a33;
+  --surface: rgba(12, 42, 74, .55);
+  --surface-solid: #0a2440;
+  --surface-hover: rgba(20, 80, 127, .5);
+  --border: rgba(120, 190, 230, .16);
+  --border-strong: rgba(120, 200, 245, .34);
+
+  --text: #eaf6ff;
+  --text-secondary: #b6d3e8;
+  --muted: #87a9c4;
+
+  --accent: #5ee0d0;
+  --accent-contrast: #041224;
+  --link: #7fd8ff;
+  --selection-bg: rgba(94, 224, 208, .32);
+  --selection-fg: #ffffff;
+
+  --glow: rgba(94, 224, 208, .35);
+  --grid-line: rgba(120, 190, 230, .05);
+
+  /* 图形节点色（可视化统一） */
+  --node-bg: rgba(20, 80, 127, .35);
+  --node-border: rgba(94, 224, 208, .4);
+  --node-text: #eaf6ff;
+}
+
+/* ---------- 浅海蓝 ---------- */
+[data-theme='light'] {
+  color-scheme: light;
+  --ocean-950: #eaf5fb;
+  --ocean-900: #dceef8;
+  --ocean-800: #cbe5f3;
+  --ocean-700: #b3d8ec;
+  --ocean-600: #8fc6e2;
+  --ocean-accent: #1b7fa8;
+  --ocean-accent-2: #128f9e;
+  --foam: #0b5f83;
+
+  --background: #eef7fc;
+  --background-2: #e2f1fa;
+  --surface: rgba(255, 255, 255, .72);
+  --surface-solid: #ffffff;
+  --surface-hover: rgba(207, 233, 247, .8);
+  --border: rgba(20, 100, 150, .16);
+  --border-strong: rgba(20, 110, 160, .32);
+
+  --text: #0a2c45;
+  --text-secondary: #235a78;
+  --muted: #4f7893;
+
+  --accent: #0f7f96;
+  --accent-contrast: #ffffff;
+  --link: #0b6e9e;
+  --selection-bg: rgba(27, 127, 168, .24);
+  --selection-fg: #08263b;
+
+  --glow: rgba(18, 143, 158, .25);
+  --grid-line: rgba(20, 100, 150, .05);
+
+  --shadow: 0 10px 40px rgba(20, 80, 120, .16);
+  --shadow-sm: 0 4px 18px rgba(20, 80, 120, .12);
+
+  --node-bg: rgba(179, 216, 236, .5);
+  --node-border: rgba(18, 143, 158, .45);
+  --node-text: #0a2c45;
+
+  --status-ok: #0a8f5b;
+  --status-warn: #a86b00;
+  --status-danger: #c02b45;
+}
+
+/* ---------- 通用基础 ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--background);
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+/* 取消默认点击高亮，但保留文本选择与键盘焦点 */
+html, body, a, button, input, textarea, select, summary, [role='button'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-fg);
+}
+
+a { color: var(--link); text-decoration: none; }
+
+button, input, textarea, select { font: inherit; color: inherit; }
+
+/* 键盘焦点：清晰蓝色焦点框（与 hover 等效） */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* 减少动态效果 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
